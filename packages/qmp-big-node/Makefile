@@ -56,9 +56,6 @@ define Package/qmp-big-node
 	+tcpdump-mini \
 	+lsof +wget +bmon +bwm-ng +ebtables +pv \
 	+ipip +kmod-ipip +kmod-gre \
-	+luci-lib-libremap-system +luci-lib-libremap-location \
-	+luci-lib-libremap-bmx6 +luci-lib-libremap-qmp \
-	+luci-lib-libremap-contact +luci-lib-libremap-wireless \
 	+kmod-cfg80211 wpad-mesh-mbedtls
 endef
 
@@ -69,7 +66,6 @@ define Package/qmp-big-node/description
   - BMX6 routing protocol
   - Full LuCI web interface (via HTTPS with SSL)
   - IP/TCP utils
-  - LibreMap
   - SNMP and Munin
   - IP over IP tunneling support
   - Tinyproxy with captive portal

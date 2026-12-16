@@ -52,8 +52,8 @@ define Package/qmp-small-node
   URL:=https://qmp.cat
   DEPENDS:= +qmp-tiny-node \
 	+mtr +netperf +luci-mod-admin-full \
-	+munin-mesh +mini_snmpd +cgi-bin-zero \
-	+libremap-agent +luci +bmx6-mdns +kmod-cfg80211 wpad-mesh-mbedtls
+	+munin-mesh +mini_snmpd \
+	+luci +bmx6-mdns +kmod-cfg80211 wpad-mesh-mbedtls
 endef
 
 define Package/qmp-small-node/description
@@ -61,7 +61,6 @@ define Package/qmp-small-node/description
   - qMp system configuration files and scripts
   - BMX6 routing protocol
   - Full LuCI web interface
-  - LibreMap (agent)
   - SNMP and Munin
 
  It is intended to be used on devices with 8 MB of flash or more.
