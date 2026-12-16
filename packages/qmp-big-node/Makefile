@@ -54,7 +54,7 @@ define Package/qmp-big-node
 	+luci-app-package-manager \
 	+openssl-util \
 	+qmp-ncgui +qmp-tinyproxy +tinymce \
-	+tcpdump-mini +lsof +wget +bmon +bwm-ng +ebtables +pv \
+	+tcpdump-mini +lsof +wget +bmon +bwm-ng +pv \
 	+ipip +kmod-ipip +kmod-gre
 endef
 
