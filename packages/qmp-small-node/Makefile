@@ -51,7 +51,7 @@ define Package/qmp-small-node
   CATEGORY:=qMp
   URL:=https://qmp.cat
   DEPENDS:= +qmp-tiny-node \
-	+luci-mod-admin-full +qmp-ncd \
+	+luci-mod-admin-full +qmp-ncd +bmx6-mdns \
 	+mtr +netperf +munin-mesh +mini_snmpd \
 	+libustream-mbedtls +px5g-mbedtls
 endef
@@ -62,6 +62,7 @@ define Package/qmp-small-node/description
   - LuCI administration pages for status, system and network settings
   - HTTPS support for the web interface (via mbedtls)
   - Network characterization daemon (qmp-ncd, with iperf3-based speed test)
+  - Mesh DNS (bmx6-mdns)
   - Diagnostic tools (mtr, netperf)
   - SNMP and Munin
 
