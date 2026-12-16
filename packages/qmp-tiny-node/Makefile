@@ -47,21 +47,21 @@ PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)
 include $(INCLUDE_DIR)/package.mk
 
 define Package/qmp-tiny-node
-  TITLE:=Quick Mesh Project (qMp) minimalistic node (8 MB flash)
+  TITLE:=Quick Mesh Project (qMp) tiny node (8 MB flash)
   SECTION:=net
   CATEGORY:=qMp
   URL:=https://qmp.cat
-  DEPENDS:= +qmp-system \
-	+luci-app-bmx6 +luci-mod-status +uhttpd \
-	+uhttpd-mod-ubus +kmod-cfg80211 wpad-mesh-mbedtls
+  DEPENDS:= +qmp-cli-node \
+	+uhttpd +uhttpd-mod-ubus +luci-app-bmx6 +luci-mod-status \
+	+luci-theme-bootstrap
 endef
 
 define Package/qmp-tiny-node/description
- This metapackage provides a minimalistic qMp node with just the bare minimum
- features:
-  - qMp system configuration files and scripts
-  - BMX6 routing protocol
-  - Minimalistic LuCI web interface (only for qMp settings)
+ This metapackage provides a tiny qMp node with the very basic web interface on
+ top of the CLI node:
+  - qMp CLI node features (qMp system configuration files and scripts, BMX6
+    routing protocol)
+  - Basic LuCI web interface (qMp settings, gateway checker and status pages)
 
  It is intended to be used on storage-constrained devices with 8 MB flash.
 endef

@@ -46,24 +46,26 @@ PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)
 include $(INCLUDE_DIR)/package.mk
 
 define Package/qmp-small-node
-  TITLE:=Quick Mesh Project (qMp) standard node (8 MB flash)
+  TITLE:=Quick Mesh Project (qMp) small node (8 MB flash)
   SECTION:=net
   CATEGORY:=qMp
   URL:=https://qmp.cat
   DEPENDS:= +qmp-tiny-node \
-	+mtr +netperf +luci-mod-admin-full \
-	+munin-mesh +mini_snmpd \
-	+luci +bmx6-mdns +kmod-cfg80211 wpad-mesh-mbedtls
+	+luci-mod-admin-full +qmp-ncd \
+	+mtr +netperf +munin-mesh +mini_snmpd \
+	+libustream-mbedtls +px5g-mbedtls
 endef
 
 define Package/qmp-small-node/description
- This metapackage provides a standard qMp node with the following features:
-  - qMp system configuration files and scripts
-  - BMX6 routing protocol
-  - Full LuCI web interface
+ This metapackage provides a small qMp node on top of the tiny node:
+  - qMp tiny node features (basic LuCI web interface)
+  - LuCI administration pages for status, system and network settings
+  - HTTPS support for the web interface (via mbedtls)
+  - Network characterization daemon (qmp-ncd, with iperf3-based speed test)
+  - Diagnostic tools (mtr, netperf)
   - SNMP and Munin
 
- It is intended to be used on devices with 8 MB of flash or more.
+ It is intended to be used on 8 MB flash / 64 MB RAM devices or better.
 endef
 
 define Build/Configure

@@ -46,27 +46,26 @@ PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)
 include $(INCLUDE_DIR)/package.mk
 
 define Package/qmp-big-node
-  TITLE:=Quick Mesh Project (qMp) full-featured node (>8 MB flash)
+  TITLE:=Quick Mesh Project (qMp) big node (>8 MB flash)
   SECTION:=net
   CATEGORY:=qMp
   URL:=https://qmp.cat
   DEPENDS:= +qmp-small-node \
-	+qmp-tinyproxy +tinymce \
-	+openssl-util +luci-ssl \
-	+tcpdump-mini \
-	+lsof +wget +bmon +bwm-ng +ebtables +pv \
-	+ipip +kmod-ipip +kmod-gre \
-	+kmod-cfg80211 wpad-mesh-mbedtls
+	+luci-app-package-manager \
+	+openssl-util \
+	+qmp-ncgui +qmp-tinyproxy +tinymce \
+	+tcpdump-mini +lsof +wget +bmon +bwm-ng +ebtables +pv \
+	+ipip +kmod-ipip +kmod-gre
 endef
 
 define Package/qmp-big-node/description
- This metapackage provides a full-blown qMp node with all the features and extra
- addons:
-  - qMp system configuration files and scripts
-  - BMX6 routing protocol
-  - Full LuCI web interface (via HTTPS with SSL)
-  - IP/TCP utils
-  - SNMP and Munin
+ This metapackage provides a big qMp node with all the features and extra
+ addons, on top of the small node:
+  - qMp small node features (LuCI administration pages, HTTPS web interface)
+  - LuCI package manager app
+  - Network characterization web GUI (qmp-ncgui)
+  - IP/TCP utils (tcpdump, lsof, wget, bmon, bwm-ng, pv)
+  - OpenSSL utilities
   - IP over IP tunneling support
   - Tinyproxy with captive portal
 

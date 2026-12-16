@@ -48,7 +48,7 @@ define Package/qmp-ncgui
 		SECTION:=net
     CATEGORY:=qMp
     URL:=http://dev.qmp.cat/projects/nc
-    DEPENDS:=+qmp-ncd +luci +luci-theme-bootstrap
+    DEPENDS:=+qmp-ncd +luci-base +luci-theme-bootstrap
 endef
 
 define Package/qmp-ncgui/description
