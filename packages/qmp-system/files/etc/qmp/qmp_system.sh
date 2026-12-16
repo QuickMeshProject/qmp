@@ -67,9 +67,6 @@ qmp_configure_system() {
 
 	# configuring hosts
 	qmp_set_hosts
-
-	# configure maps
-	qmp_set_maps
 }
 
 qmp_set_hosts() {
@@ -88,29 +85,6 @@ qmp_set_hosts() {
 		echo "$ip $hn admin.qmp qmpadmin" >> /tmp/hosts.tmp
 		cp /tmp/hosts.tmp /etc/hosts
 	fi
-}
-
-qmp_set_maps() {
-	[ $(qmp_uci_get services.libremap) -eq 1 ] && {
-		qmp_uci_get_raw libremap.location && {
-			local lat="$(qmp_uci_get node.latitude)"
-			local lon="$(qmp_uci_get node.longitude)"
-			local elev="$(qmp_uci_get node.elevation)"
-			[ -n "$lat" ] && [ -n "$lon" ] && {
-				elev=${elev:-0}
-				qmp_uci_set_raw libremap.location.latitude="$lat"
-				qmp_uci_set_raw libremap.location.longitude="$lon"
-				qmp_uci_set_raw libremap.location.elev="$elev"
-
-				uci set libremap.qmp.enabled=1
-				uci set libremap.bmx6.enabled=1
-				uci set libremap.wireless.enabled=1
-				uci commit
-			}
-		}
-	}
-
-
 }
 
 # -----------------------------------
@@ -163,11 +137,6 @@ qmp_set_services() {
 		[ "$s" == "captive_portal" ] && [ -e /etc/init.d/tinyproxy ] && {
 			[ $(qmp_uci_get services.$s) -eq 1 ] &&
 			qmp_enable_service tinyproxy || qmp_disable_service tinyproxy
-		}
-
-		[ "$s" == "libremap" ] && [ -e /etc/init.d/libremap ] && {
-			[ $(qmp_uci_get services.$s) -eq 1 ] &&
-			qmp_enable_service libremap || qmp_disable_service libremap
 		}
 
 		[ "$s" == "b6m" ] && [ -e /etc/init.d/b6m-spread ] && {

@@ -51,11 +51,6 @@ end
 -- translate("B6m is a decentralized, real-time geopositioning map based on OpenStreetMaps (Internet connection is only required for the OSM but not for the status/topology)"))
 -- b6m.default=0
 
--- Option: libremap
-local alt = additional_services:option(Flag, "libremap", translate("LibreMap"),
-translate("LibreMap is a centralized geopositioning map (Internet connection is required, as well as registering the node in the map page (http://libremap.net)"))
-alt.default=0
-
 -- Option: gwck
 local gwck = basic_services:option(Flag, "gwck", translate("Gateway Checker").." "..translate("(GWCK)"),
 translate("GWCK is a tool to automatically discover and publish Internet gateways among the Mesh network"))

@@ -1,0 +1,5 @@
+#!/bin/sh
+uci -q delete qmp.services.libremap
+uci -q delete qmp.services.altermap
+uci -q commit qmp
+exit 0
