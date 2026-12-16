@@ -52,7 +52,7 @@ define Package/qmp-small-node
   URL:=https://qmp.cat
   DEPENDS:= +qmp-tiny-node \
 	+luci-mod-admin-full +qmp-ncd +bmx6-mdns \
-	+mtr +netperf +munin-mesh +mini_snmpd \
+	+mtr +netperf +munin-mesh +mini_snmpd +cgi-bin-zero \
 	+libustream-mbedtls +px5g-mbedtls
 endef
 
@@ -63,7 +63,8 @@ define Package/qmp-small-node/description
   - HTTPS support for the web interface (via mbedtls)
   - Network characterization daemon (qmp-ncd, with iperf3-based speed test)
   - Mesh DNS (bmx6-mdns)
-  - Diagnostic tools (mtr, netperf)
+  - Diagnostic tools (mtr, netperf) and the cgi-bin/zero bandwidth
+    test endpoint
   - SNMP and Munin
 
  It is intended to be used on 8 MB flash / 64 MB RAM devices or better.
