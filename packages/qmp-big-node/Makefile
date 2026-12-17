@@ -52,7 +52,6 @@ define Package/qmp-big-node
   URL:=https://qmp.cat
   DEPENDS:= +qmp-small-node \
 	+luci-app-package-manager \
-	+openssl-util \
 	+qmp-ncgui +qmp-tinyproxy +tinymce \
 	+tcpdump-mini +lsof +wget +bmon +bwm-ng +pv \
 	+ipip +kmod-ipip +kmod-gre
@@ -65,7 +64,6 @@ define Package/qmp-big-node/description
   - LuCI package manager app
   - Network characterization web GUI (qmp-ncgui)
   - IP/TCP utils (tcpdump, lsof, wget, bmon, bwm-ng, pv)
-  - OpenSSL utilities
   - IP over IP tunneling support
   - Tinyproxy with captive portal
 
