@@ -87,6 +87,9 @@ qmp_gw_add_interfaces_to_firewall_zone() {
 }
 
 qmp_gw_masq_wan() {
+	# Only touch the firewall configuration when a firewall is installed
+	[ -f /etc/config/firewall ] || return 0
+
 	#First parameter is 1/0 (enable/disable masquerade). Default is 1
 	[ -z "$1" ] && masq=1 || masq=$1
 	j=0
