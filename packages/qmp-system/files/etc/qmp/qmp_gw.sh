@@ -77,7 +77,7 @@ qmp_gw_default() {
 
 qmp_gw_add_interfaces_to_firewall_zone() {
 	local cfg=$1
-	local $virtual_interfaces
+	local virtual_interfaces=""
 	for interface in $(qmp_get_devices wan)
 	do
 		[ -n "$virtual_interfaces" ] && virtual_interfaces="$virtual_interfaces "
@@ -90,14 +90,12 @@ qmp_gw_masq_wan() {
 	#First parameter is 1/0 (enable/disable masquerade). Default is 1
 	[ -z "$1" ] && masq=1 || masq=$1
 	j=0
-	v="nothing"
 	wan=""
 
-	#Looking for a firewall zone with name wan
-	while [ ! -z "$v" ]; do
-		v=$(qmp_uci_get_raw firewall.@zone[$j].name)
+	# Look for a firewall zone named wan
+	while v=$(uci -q get firewall.@zone[$j].name 2>/dev/null); do
 		[ "$v" == "wan" ] && { wan=$j; break; }
-		j=$(( $j +1 ))
+		j=$(( $j + 1 ))
 	done
 
 	if [ -z "$wan" ]; then
