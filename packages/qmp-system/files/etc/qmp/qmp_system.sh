@@ -56,7 +56,12 @@ qmp_configure_system() {
 	uci commit system
 
 	uci set uhttpd.main.listen_http="80"
-	uci set uhttpd.main.listen_https="443"
+	if [ -f /lib/libustream-ssl.so ] && \
+	   { [ -x /usr/sbin/px5g ] || [ -x /usr/bin/openssl ]; }; then
+		uci set uhttpd.main.listen_https="443"
+	else
+		uci -q delete uhttpd.main.listen_https
+	fi
 	uci commit uhttpd
 	/etc/init.d/uhttpd restart
 
