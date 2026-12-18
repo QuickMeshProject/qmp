@@ -29,7 +29,6 @@ SMSF="/var/run/bmx6/sms/sendSms/mdns"
 SMSTMP="/tmp/sms-mdns.tmp"
 SMSR="/var/run/bmx6/sms/rcvdSms"
 DNSMASQ="/etc/dnsmasq.conf"
-DNSMASQ_PID_DIR="/var/run/dnsmasq/"
 
 [ ! -d $MDNS_DIR ] && mkdir $MDNS_DIR
 [ ! -f $HOSTF ] && touch $HOSTF
@@ -90,17 +89,25 @@ init() {
 	bmx6 -c --syncSms mdns
 	[ $? -ne 0 ] && error "cannot configure bmx6 daemon"
 
-	cat $DNSMASQ | egrep "^addn-hosts=$HOSTF" -q || {
-		log "adding addn-host entry to dnsmasq config file"
-		echo "addn-hosts=$HOSTF" >> $DNSMASQ
-		log "restarting dnsmasq daemon"
-		/etc/init.d/dnsmasq restart
-	}
-	ps | grep dnsmasq -q || error "dnsmasq not running"
+	if ! uci -q get dhcp.@dnsmasq[0].addnhosts | tr ' ' '\n' | grep -Fxq "$HOSTF"; then
+		log "adding $HOSTF to dnsmasq addnhosts list"
+		uci add_list dhcp.@dnsmasq[0].addnhosts="$HOSTF"
+		uci commit dhcp
+		[ -n "$(pidof dnsmasq)" ] && {
+			log "restarting dnsmasq daemon"
+			/etc/init.d/dnsmasq restart
+		}
+	fi
+	if grep -Fxq "addn-hosts=$HOSTF" $DNSMASQ 2>/dev/null; then
+		log "removing legacy addn-hosts entry from $DNSMASQ"
+		grep -Fvx "addn-hosts=$HOSTF" $DNSMASQ > /tmp/mdns-dnsmasq.tmp
+		cat /tmp/mdns-dnsmasq.tmp > $DNSMASQ
+		rm -f /tmp/mdns-dnsmasq.tmp
+	fi
+	[ -n "$(pidof dnsmasq)" ] || log "dnsmasq not running"
 
 	log "cleaning files"
-	[ -f $HOSTF ] && rm -f $HOSTF
-	touch $HOSTF
+	: > $HOSTF
 
 	[ ! -d $MDNS_DIR ] && mkdir -p $MDNS_DIR
 	touch $MY_DOMAINS
@@ -211,7 +218,10 @@ publish_my_domains() {
 	echo -e "$ext_domains" >> $SMSTMP
 	echo -e "$ext_domains" >> $HOSTF
 
-	sed '/./!d' -i $SMSTMP $HOSTF
+	sed '/./!d' -i $SMSTMP
+	sed '/./!d' $HOSTF > /tmp/mdns-hosts.tmp
+	cat /tmp/mdns-hosts.tmp > $HOSTF
+	rm -f /tmp/mdns-hosts.tmp
 
 	[ $(md5sum $SMSTMP $SMSF | awk '{print $1}' | uniq | wc -l) -gt 1 ] && cp -f $SMSTMP $SMSF
 }
@@ -247,9 +257,8 @@ get_domains() {
 }
 
 finish() {
-	for pidfile in $DNSMASQ_PID_DIR*; do
-		kill -SIGHUP $(cat $pidfile)
-	done
+	ubus call service signal '{"name":"dnsmasq"}' >/dev/null 2>&1
+	return 0
 }
 
 $@
