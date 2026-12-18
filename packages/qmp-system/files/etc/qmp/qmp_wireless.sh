@@ -28,6 +28,47 @@ qmp_prepare_wireless_iface() {
 	qmp_uci_set_raw wireless.$device=wifi-iface
 }
 
+# Convert OpenWrt's default wireless interface names (e.g. phy0-ap0, used
+# since OpenWrt 23.05.6) into classic qMp interface names (e.g. wlan0),
+# which do not contain hyphens and are valid UCI section names.
+# Parameters:
+#  1: detected wireless device/interface name
+qmp_wifi_normalize_ifname() {
+	local ifname="$1"
+	if echo "$ifname" | grep -qE '^phy[0-9]+-'; then
+		local phyindex="$(echo "$ifname" | sed -n 's/^phy\([0-9][0-9]*\)-.*/\1/p')"
+		local suffix="$(echo "$ifname" | sed -n 's/^phy[0-9][0-9]*-//p')"
+		if [ "$suffix" == "ap0" ]; then
+			echo "wlan${phyindex}"
+		else
+			echo "wlan${phyindex}_$(echo "$suffix" | sed 's/[^A-Za-z0-9]/_/g')"
+		fi
+	else
+		echo "$ifname"
+	fi
+}
+
+# Return a device name that iwinfo/qmpinfo can query for hardware
+# capabilities. When the configured wireless interface does not exist
+# (yet) as a netdev, fall back to its phy name, looked up by MAC address.
+# Parameters:
+#  1: wireless device/interface name
+#  2: MAC address of the wireless device
+qmp_wifi_probe_ifname() {
+	local device="$1"
+	local mac="$(echo "$2" | tr 'A-F' 'a-f')"
+	[ -e "/sys/class/net/$device/phy80211" ] && { echo "$device"; return; }
+	local phy
+	for phy in /sys/class/ieee80211/*; do
+		[ -e "$phy/macaddress" ] || continue
+		if [ "$(tr 'A-F' 'a-f' < "$phy/macaddress" 2>/dev/null)" == "$mac" ]; then
+			basename "$phy"
+			return
+		fi
+	done
+	echo "$device"
+}
+
 ################################
 # function qmp_check_channel() #
 ################################
@@ -121,6 +162,8 @@ qmp_configure_wifi_device() {
 	local id=$1
 	local device="$(qmp_uci_get @wireless[$id].device)"
 	local channel="$(qmp_uci_get @wireless[$id].channel)"
+	local mac="$(qmp_uci_get @wireless[$id].mac)"
+	local probe_device="$(qmp_wifi_probe_ifname "$device" "$mac")"
 
 	echo ""
 	echo "Configuring device #${1} (${device})"
@@ -228,7 +271,7 @@ qmp_configure_wifi_device() {
 
 	} || {
 		m11b="$(echo $channel_raw | tr -d [0-9]+-)"
-		m11n="$($QMPINFO modes $device | grep -c n)"
+		m11n="$($QMPINFO modes $probe_device | grep -c n)"
 		[ "$m11b" == "b" ] && {
 			# Mode 11b is forced
 			htmode=""
@@ -251,7 +294,6 @@ qmp_configure_wifi_device() {
 		}
 	}
 
-	local mac="$(qmp_uci_get @wireless[$id].mac)"
 	local name="$(qmp_uci_get @wireless[$id].name)"
 	local essidap="$(qmp_uci_get @wireless[$id].essidap)"
 	local mesh80211s="$(qmp_uci_get @wireless[$id].mesh80211s)"
@@ -400,6 +442,12 @@ qmp_configure_wifi_device() {
 #This function search for all wifi devices and leave them configured according qmp config file
 
 qmp_configure_wifi() {
+
+	if ! qmp_uci_test qmp.@wireless[0]; then
+		echo ""
+		echo "No WiFi devices configured in qMp config file, leaving $OWRT_WIRELESS_CONFIG unchanged"
+		return
+	fi
 
 	echo "Backing up current wireless config file to: $OWRT_WIRELESS_CONFIG.qmp_backup"
 	cp $OWRT_WIRELESS_CONFIG $OWRT_WIRELESS_CONFIG.qmp_backup 2>/dev/null
@@ -641,6 +689,7 @@ qmp_configure_wifi_initial() {
 				#If we found configured device, we are going to check all needed parameters
 				found=1
 				device="$(qmp_get_dev_from_wifi_mac $m)"
+				qmpdevice="$(qmp_wifi_normalize_ifname "$device")"
 				id_configured="$id_configured $j"
 				echo "Found configured device: $m"
 			        [ -z "$(qmp_uci_get @wireless[$j].mode)" ] && qmp_uci_set @wireless[$j].mode $(qmp_wifi_get_default mode $device)
@@ -662,7 +711,7 @@ qmp_configure_wifi_initial() {
 					fi
 				fi
 
-				qmp_uci_set @wireless[$j].device $device
+				qmp_uci_set @wireless[$j].device $qmpdevice
 				break
 			fi
 			j=$(( $j + 1 ))
@@ -674,7 +723,9 @@ qmp_configure_wifi_initial() {
 	#Configuring devices not found before
 	for m in $to_configure; do
 		device=$(qmp_get_dev_from_wifi_mac $m)
+		qmpdevice="$(qmp_wifi_normalize_ifname "$device")"
 		echo "Configuring device: $device | $m"
+		[ "$qmpdevice" != "$device" ] && echo "Using qMp interface name: $qmpdevice"
 		#Looking for a free slot to put new configuration
 		j=0
 		while [ ! -z "$(echo $id_configured | grep $j)" ]; do j=$(( $j +1 )); done
@@ -688,7 +739,7 @@ qmp_configure_wifi_initial() {
 		[ -z "$channel" ] && channel=$(qmp_wifi_get_default channel $device $mode)
 		qmp_uci_set @wireless[$j].channel "$(qmp_check_channel $device $channel $mode)"
 		qmp_uci_set @wireless[$j].mac $m
-		qmp_uci_set @wireless[$j].device $device
+		qmp_uci_set @wireless[$j].device $qmpdevice
 		id_configured="$id_configured $j"
 	done
 }
