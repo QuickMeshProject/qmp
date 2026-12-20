@@ -50,6 +50,8 @@ stop_services() {
 }
 
 prepare_wifi() {
+	. $QMP_DIR/qmp_wireless.sh
+
 	i=0
 	radios=$(uci show wireless | grep wireless\.radio.*wifi-device -c)
 	log "Detected $radios WiFi device(s)"
@@ -61,9 +63,9 @@ prepare_wifi() {
 	done
 
 	uci commit wireless
-	log "Enabling WiFi and waiting 10 seconds to come up..."
+	log "Enabling WiFi and waiting for the devices to come up..."
 	wifi up
-	sleep 10
+	qmp_wait_wifi_devices
 	log ""
 
 

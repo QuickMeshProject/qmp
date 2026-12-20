@@ -663,6 +663,39 @@ qmp_reset_wifi() {
 	sleep 5
 }
 
+# Waits, bounded, for the WiFi devices to come up: some devices take
+# their wireless interfaces minutes to appear after "wifi up" (qMp-2820)
+qmp_wait_wifi_devices() {
+	local expected=0 tries=0 radio i count
+
+	# Only wait for the radios not disabled in /etc/config/wireless
+	for radio in $(uci show wireless 2>/dev/null | grep "=wifi-device" \
+		| cut -d= -f1 | cut -d. -f2); do
+		[ "$(uci get wireless.$radio.disabled 2>/dev/null)" = "1" ] \
+			|| expected=$((expected + 1))
+	done
+
+	# One interface is enough per radio: count distinct phys, not netdevs
+	while [ $tries -lt "${QMP_WIFI_WAIT_TRIES:-60}" ]; do
+		count=$(
+			for i in /sys/class/net/*; do
+				[ -e "$i/phy80211" ] && readlink "$i/phy80211" 2>/dev/null
+			done | sort -u | wc -l
+		)
+		if [ "$count" -ge "$expected" ]; then
+			[ $tries -gt 0 ] && echo "WiFi devices ready after $((tries * 3)) seconds"
+			return 0
+		fi
+		[ $tries -eq 0 ] \
+			&& echo "Waiting for the WiFi devices ($count of $expected)..."
+		sleep 3
+		tries=$((tries + 1))
+	done
+
+	echo "Timed out waiting for the WiFi devices, continuing anyway"
+	return 0
+}
+
 qmp_configure_wifi_initial() {
 
 	#First we are going to configure default parameters if they are not present
@@ -674,6 +707,9 @@ qmp_configure_wifi_initial() {
 
 	#Changing to configured countrycode
 	iw reg set $(qmp_uci_get wireless.country)
+
+	# Wait for the (possibly slow) WiFi devices to come up
+	qmp_wait_wifi_devices
 
 	macs="$(qmp_get_wifi_mac_devices | uniq)"
 
