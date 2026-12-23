@@ -496,7 +496,7 @@ qmp_wifi_get_default() {
 		local a_devices=0
 		local bg_devices=0
 		local abg_devices=0
-		for wd in $(qmp_get_wifi_devices); do
+		for wd in $(qmp_get_present_wifi_devices); do
 			devices=$(( $devices + 1 ))
 			a_devices=$(( $a_devices + $($QMPINFO modes $wd | egrep "a" | egrep -v "b|g" -c) ))
 			bg_devices=$(( $bg_devices + $($QMPINFO modes $wd | egrep -v "a" | egrep "b|g" -c) ))

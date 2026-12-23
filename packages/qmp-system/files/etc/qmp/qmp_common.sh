@@ -232,11 +232,22 @@ qmp_get_wifi_devices() {
 	done
 }
 
+# Returns only the wifi devices that currently exist as netdevs, one per
+# line. qmp_get_wifi_devices also returns names announced by ubus or
+# declared in /etc/config/wireless, which may not (or no longer) exist.
+# Callers that need a real interface (to read its MAC, for instance) must
+# use this filtered list instead of inventing data for missing devices.
+qmp_get_present_wifi_devices() {
+	local device
+	for device in $(qmp_get_wifi_devices); do
+		[ -e "/sys/class/net/$device" ] && echo "$device"
+	done
+}
 
 # Returns the MAC address of the wifi devices
 # (get MAC addres of the physical wifi device, if exists)
 qmp_get_wifi_mac_devices() {
-	for device in $(qmp_get_wifi_devices)
+	for device in $(qmp_get_present_wifi_devices)
 	do
 		if [ -s "/sys/class/net/$device/phy80211/macaddress" ]
 		then
