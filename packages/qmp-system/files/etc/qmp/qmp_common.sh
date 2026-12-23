@@ -246,15 +246,25 @@ qmp_get_present_wifi_devices() {
 
 # Returns the MAC address of the wifi devices
 # (get MAC addres of the physical wifi device, if exists)
+# A device without a usable MAC (empty or all zeros) is skipped: that
+# is what a broken or half-initialized radio reports, and such a device
+# must not take part in the wireless configuration.
 qmp_get_wifi_mac_devices() {
+	local device mac
 	for device in $(qmp_get_present_wifi_devices)
 	do
 		if [ -s "/sys/class/net/$device/phy80211/macaddress" ]
 		then
-			cat "/sys/class/net/$device/phy80211/macaddress"
+			mac="$(cat "/sys/class/net/$device/phy80211/macaddress")"
 		else
-			qmp_get_mac_for_dev $device
+			mac="$(qmp_get_mac_for_dev $device)"
 		fi
+		case "$mac" in
+			""|00:00:00:00:00:00)
+				qmp_log "Skipping $device: no usable MAC address"
+				continue ;;
+		esac
+		echo "$mac"
 	done
 }
 
@@ -266,6 +276,11 @@ qmp_get_dev_from_mac() {
 
 # Returns the mac address of the device
 # qmp_get_mac_for_dev eth0
+# Contract: an identity helper that always returns a MAC-shaped string;
+# when the device is missing or its address cannot be read it returns
+# the all-zeros sentinel 00:00:00:00:00:00. The sentinel may be hashed
+# for node/address derivation, but it must never be treated as proof
+# that a device exists (do not use it for device enumeration).
 qmp_get_mac_for_dev() {
 	mac="$(cat /sys/class/net/$1/address)"
 	[ -z "$mac" ] && mac="00:00:00:00:00:00"
