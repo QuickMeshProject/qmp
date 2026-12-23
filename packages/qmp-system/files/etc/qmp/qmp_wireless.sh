@@ -732,6 +732,16 @@ qmp_configure_wifi_initial() {
 	id_configured=""
 	to_configure=""
 	for m in $macs; do
+		case "$m" in
+			""|00:00:00:00:00:00)
+				qmp_log "Skipping wireless device: no usable MAC address"
+				continue ;;
+		esac
+		device="$(qmp_get_dev_from_wifi_mac $m)"
+		if [ -z "$device" ]; then
+			qmp_log "Skipping wireless device $m: no netdev found"
+			continue
+		fi
 		found=0
 		j=0
 		while [ ! -z "$(qmp_uci_get @wireless[$j])" ]; do
@@ -739,7 +749,6 @@ qmp_configure_wifi_initial() {
 			if [ "$configured_mac" == "$m" ]; then
 				#If we found configured device, we are going to check all needed parameters
 				found=1
-				device="$(qmp_get_dev_from_wifi_mac $m)"
 				qmpdevice="$(qmp_wifi_normalize_ifname "$device")"
 				id_configured="$id_configured $j"
 				echo "Found configured device: $m"
@@ -774,6 +783,10 @@ qmp_configure_wifi_initial() {
 	#Configuring devices not found before
 	for m in $to_configure; do
 		device=$(qmp_get_dev_from_wifi_mac $m)
+		if [ -z "$device" ]; then
+			qmp_log "Skipping wireless device $m: no netdev found"
+			continue
+		fi
 		qmpdevice="$(qmp_wifi_normalize_ifname "$device")"
 		echo "Configuring device: $device | $m"
 		[ "$qmpdevice" != "$device" ] && echo "Using qMp interface name: $qmpdevice"
