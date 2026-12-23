@@ -663,6 +663,20 @@ qmp_reset_wifi() {
 	sleep 5
 }
 
+# Returns the wireless interfaces which are both live in netifd and present
+# in the kernel. During early boot the driver can leave a default netdev
+# (usually wlan0) behind before netifd has configured the radio, while ubus
+# can briefly announce an ifname before it exists. Only the intersection is
+# safe to use for MAC/capability detection.
+qmp_get_ready_wifi_devices() {
+	local ifname
+
+	for ifname in $(ubus call network.wireless status 2>/dev/null |
+		jsonfilter -e '@.*.interfaces.*.ifname' 2>/dev/null); do
+		[ -e "/sys/class/net/$ifname/phy80211" ] && echo "$ifname"
+	done | sort -u
+}
+
 # Waits, bounded, for the WiFi devices to come up: some devices take
 # their wireless interfaces minutes to appear after "wifi up" (qMp-2820)
 qmp_wait_wifi_devices() {
@@ -675,11 +689,12 @@ qmp_wait_wifi_devices() {
 			|| expected=$((expected + 1))
 	done
 
-	# One interface is enough per radio: count distinct phys, not netdevs
+	# One interface is enough per radio: count distinct phys, not netdevs.
+	# Ignore kernel-only orphan netdevs and ubus-only phantom interfaces.
 	while [ $tries -lt "${QMP_WIFI_WAIT_TRIES:-60}" ]; do
 		count=$(
-			for i in /sys/class/net/*; do
-				[ -e "$i/phy80211" ] && readlink "$i/phy80211" 2>/dev/null
+			for i in $(qmp_get_ready_wifi_devices); do
+				readlink "/sys/class/net/$i/phy80211" 2>/dev/null
 			done | sort -u | wc -l
 		)
 		if [ "$count" -ge "$expected" ]; then
