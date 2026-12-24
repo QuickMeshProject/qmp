@@ -446,3 +446,30 @@ qmp_is_in()
 	done
 	return 1
 }
+
+# Removes a device from a whitespace-separated device list and prints the
+# normalized list. With mode "mesh" it also removes derived interface
+# names for that device (e.g. wlan0a, wlan0ap); with mode "exact" it only
+# removes the device itself. Matching is done on whole tokens, never as a
+# substring, and an empty device name leaves the list unchanged.
+# Usage: qmp_remove_dev_from_list <device> <mesh|exact> <list>
+qmp_remove_dev_from_list() {
+	local dev="$1"
+	local mode="$2"
+	local list="$3"
+	local item out=""
+
+	for item in $list; do
+		if [ -n "$dev" ]; then
+			if [ "$mode" = "mesh" ]; then
+				case "$item" in
+					"$dev"|"$dev"[a-zA-Z]*) continue ;;
+				esac
+			else
+				[ "$item" = "$dev" ] && continue
+			fi
+		fi
+		out="$out${out:+ }$item"
+	done
+	echo "$out"
+}

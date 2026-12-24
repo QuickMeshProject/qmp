@@ -161,6 +161,12 @@ qmp_configure_wifi_device() {
 
 	local id=$1
 	local device="$(qmp_uci_get @wireless[$id].device)"
+
+	if [ -z "$device" ]; then
+		qmp_log "ERROR: @wireless[$id] has an empty device name, skipping"
+		return 1
+	fi
+
 	local channel="$(qmp_uci_get @wireless[$id].channel)"
 	local mac="$(qmp_uci_get @wireless[$id].mac)"
 	local probe_device="$(qmp_wifi_probe_ifname "$device" "$mac")"
@@ -185,13 +191,14 @@ qmp_configure_wifi_device() {
 	local mode="$(qmp_uci_get @wireless[$id].mode)"
   local dev_disabled="0"
 
-	# Remove $device and also unneeded white spaces
+	# Remove $device and derived interfaces from the previous lan/wan/mesh
+	# groups, keeping the lists normalized.
 	local allmeshdevs="$(qmp_uci_get interfaces.mesh_devices)"
-	local meshdevs="$(echo $allmeshdevs | sed -e s/$device[a-z]*[A-Z]*//g  -e 's/^[ \t]*//' -e 's/ \+/ /g' -e 's/[ \t]*$//')"
+	local meshdevs="$(qmp_remove_dev_from_list "$device" mesh "$allmeshdevs")"
 	local allwandevs="$(qmp_uci_get interfaces.wan_devices)"
-	local wandevs="$(echo $allwandevs | sed -e s/$device//g  -e 's/^[ \t]*//' -e 's/ \+/ /g' -e 's/[ \t]*$//')"
+	local wandevs="$(qmp_remove_dev_from_list "$device" exact "$allwandevs")"
 	local alllandevs="$(qmp_uci_get interfaces.lan_devices)"
-	local landevs="$(echo $alllandevs | sed -e s/$device//g  -e 's/^[ \t]*//' -e 's/ \+/ /g' -e 's/[ \t]*$//')"
+	local landevs="$(qmp_remove_dev_from_list "$device" exact "$alllandevs")"
 
 	case $mode in
 		adhoc_ap)
