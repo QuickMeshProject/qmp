@@ -47,6 +47,9 @@ apply_services() {
 }
 
 configure_network() {
+	# Leave the network configuration untouched if no configured
+	# wireless device is present (issue #529)
+	qmp_check_configured_wifi_devices
 	qmp_configure
 	qmp_bmx6_reload
 	/etc/init.d/network reload

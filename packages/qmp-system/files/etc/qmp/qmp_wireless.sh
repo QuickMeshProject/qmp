@@ -443,6 +443,60 @@ qmp_configure_wifi_device() {
 	uci commit wireless
 }
 
+# Aborts with an error when qmp.@wireless sections are configured but
+# none of them resolves to a present wireless device, so callers do not
+# rewrite the wireless or network configuration for missing devices
+# (issue #529). A section resolves when its MAC address matches the
+# usable MAC of a present wireless device, or when its device name
+# matches a present wireless device with a usable MAC (directly or after
+# qMp interface name normalization). When no wireless device is
+# configured in qmp config, there is nothing to check.
+qmp_check_configured_wifi_devices() {
+	local j=0 device mac phydev m resolved=0
+	local present_macs present_devices=""
+
+	if ! qmp_uci_test qmp.@wireless[0]; then
+		return 0
+	fi
+
+	present_macs="$(qmp_get_wifi_mac_devices | tr 'A-F' 'a-f' | sort -u)"
+	for m in $present_macs; do
+		phydev="$(qmp_get_dev_from_wifi_mac $m)"
+		[ -n "$phydev" ] && present_devices="$present_devices $phydev"
+	done
+
+	while qmp_uci_test qmp.@wireless[$j]; do
+		device="$(qmp_uci_get @wireless[$j].device)"
+		mac="$(qmp_uci_get @wireless[$j].mac | tr 'A-F' 'a-f')"
+
+		if [ -n "$mac" ] && qmp_is_in "$mac" $present_macs; then
+			resolved=1
+			break
+		fi
+
+		if [ -n "$device" ]; then
+			for phydev in $present_devices; do
+				if [ "$phydev" = "$device" ]; then
+					resolved=1
+					break
+				fi
+				if [ "$(qmp_wifi_normalize_ifname "$phydev")" = "$device" ]; then
+					resolved=1
+					break
+				fi
+			done
+			[ "$resolved" = "1" ] && break
+		fi
+
+		j=$(( $j + 1 ))
+	done
+
+	if [ "$resolved" = "0" ]; then
+		qmp_error "No configured wireless device is present, aborting"
+	fi
+	return 0
+}
+
 #############################
 # Configure all wifi devices
 #############################
@@ -455,6 +509,10 @@ qmp_configure_wifi() {
 		echo "No WiFi devices configured in qMp config file, leaving $OWRT_WIRELESS_CONFIG unchanged"
 		return
 	fi
+
+	# Leave the wireless and network configuration untouched if no
+	# configured wireless device is present (issue #529)
+	qmp_check_configured_wifi_devices
 
 	echo "Backing up current wireless config file to: $OWRT_WIRELESS_CONFIG.qmp_backup"
 	cp $OWRT_WIRELESS_CONFIG $OWRT_WIRELESS_CONFIG.qmp_backup 2>/dev/null
