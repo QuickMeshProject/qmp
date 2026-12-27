@@ -447,13 +447,16 @@ qmp_configure_wifi_device() {
 # none of them resolves to a present wireless device, so callers do not
 # rewrite the wireless or network configuration for missing devices
 # (issue #529). A section resolves when its MAC address matches the
-# usable MAC of a present wireless device, or when its device name
-# matches a present wireless device with a usable MAC (directly or after
-# qMp interface name normalization). When no wireless device is
-# configured in qmp config, there is nothing to check.
+# usable MAC of a present wireless device or of a present wireless phy
+# (the phy remains when a failed mode switch dropped the netdev, and
+# the rest of the configuration probes phys the same way), or when its
+# device name matches a present wireless device with a usable MAC
+# (directly or after qMp interface name normalization). When no
+# wireless device is configured in qmp config, there is nothing to
+# check.
 qmp_check_configured_wifi_devices() {
 	local j=0 device mac phydev m resolved=0
-	local present_macs present_devices=""
+	local present_macs present_devices="" phy_macs=""
 
 	if ! qmp_uci_test qmp.@wireless[0]; then
 		return 0
@@ -465,11 +468,30 @@ qmp_check_configured_wifi_devices() {
 		[ -n "$phydev" ] && present_devices="$present_devices $phydev"
 	done
 
+	# Collect the MACs of the present phys as well. The phy and its MAC
+	# survive situations where the netdev is gone (for instance a mode
+	# switch that failed and dropped the virtual interface), so a
+	# configured section resolving to a present phy means the device
+	# exists and qmp_configure_wifi can recreate the netdev. A device
+	# that is truly absent has no phy either.
+	if [ -d /sys/class/ieee80211 ]; then
+		for phydev in /sys/class/ieee80211/*; do
+			[ -f "$phydev/macaddress" ] || continue
+			m="$(cat "$phydev/macaddress" 2>/dev/null | tr 'A-F' 'a-f')"
+			case "$m" in
+				""|00:00:00:00:00:00)
+					qmp_log "Skipping $phydev: no usable MAC address"
+					continue ;;
+			esac
+			! qmp_is_in "$m" $phy_macs && phy_macs="$phy_macs $m"
+		done
+	fi
+
 	while qmp_uci_test qmp.@wireless[$j]; do
 		device="$(qmp_uci_get @wireless[$j].device)"
 		mac="$(qmp_uci_get @wireless[$j].mac | tr 'A-F' 'a-f')"
 
-		if [ -n "$mac" ] && qmp_is_in "$mac" $present_macs; then
+		if [ -n "$mac" ] && qmp_is_in "$mac" $present_macs $phy_macs; then
 			resolved=1
 			break
 		fi
