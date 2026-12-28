@@ -836,7 +836,16 @@ qmp_configure_wifi_initial() {
 			if [ "$configured_mac" == "$m" ]; then
 				#If we found configured device, we are going to check all needed parameters
 				found=1
-				qmpdevice="$(qmp_wifi_normalize_ifname "$device")"
+				# Keep the configured device name. The netdev found by
+				# MAC can be a derived virtual interface of the same
+				# radio (for instance wlan0ap while the base wlan0 is
+				# still missing), and storing such a name in the section
+				# corrupts the configuration (issue #529). The name is
+				# only taken from the netdev, after normalization, when
+				# the section has no device name of its own.
+				qmpdevice="$(qmp_uci_get @wireless[$j].device)"
+				qmpdevice="$(qmp_wifi_normalize_ifname "$qmpdevice")"
+				[ -z "$qmpdevice" ] && qmpdevice="$(qmp_wifi_normalize_ifname "$device")"
 				id_configured="$id_configured $j"
 				echo "Found configured device: $m"
 			        [ -z "$(qmp_uci_get @wireless[$j].mode)" ] && qmp_uci_set @wireless[$j].mode $(qmp_wifi_get_default mode $device)
